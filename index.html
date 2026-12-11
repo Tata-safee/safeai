@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Safe AI 2.0</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fc;color:#182238;font-family:Arial,sans-serif}
+header{height:62px;background:white;border-bottom:1px solid #e5e9f1;display:flex;align-items:center;justify-content:space-between;padding:0 15px;position:sticky;top:0;z-index:5}
+.logo{font-size:22px;font-weight:800;color:#356df3}
+.version{font-size:11px;background:#eaf0ff;color:#356df3;padding:7px 10px;border-radius:20px}
+nav{display:flex;gap:6px;padding:10px;background:white;overflow-x:auto;position:sticky;top:62px;z-index:4}
+nav button{white-space:nowrap;border:0;border-radius:20px;padding:10px 13px;background:#f0f3f9;color:#475467;font-weight:bold}
+nav button.active{background:#356df3;color:white}
+main{max-width:850px;margin:auto;padding:12px}
+.page{display:none}.page.active{display:block}
+.card{background:white;border:1px solid #e8ecf3;border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 4px 15px #17203308}
+h1{font-size:23px;margin:5px 0 8px}h2{font-size:18px;margin:4px 0 12px}
+p{color:#667085;line-height:1.5}
+button{cursor:pointer;font-weight:bold}
+.primary{background:#356df3;color:white;border:0;padding:11px 15px;border-radius:11px}
+.secondary{background:#edf2ff;color:#315fc9;border:0;padding:10px 13px;border-radius:10px}
+input,textarea,select{font:inherit}
+input[type=text],input[type=search],textarea{width:100%;border:1px solid #dce2ec;border-radius:11px;padding:12px;outline:none;background:white}
+textarea{min-height:75px;resize:vertical}
+.small{font-size:12px;color:#98a2b3}
+#messages{height:48vh;min-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding:5px 0}
+.msg{max-width:91%;padding:11px 13px;border-radius:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{background:#edf1f7;align-self:flex-start}
+.user{background:#356df3;color:white;align-self:flex-end}
+.composer{display:flex;gap:7px;align-items:center}
+.composer input{flex:1;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.tile{border:1px solid #e7ebf2;border-radius:13px;padding:12px;background:white;text-align:left;color:#182238}
+.tile b{display:block;margin-top:5px}
+.tile span{font-size:23px}
+.tag{display:inline-block;background:#edf2ff;color:#315fc9;border-radius:20px;padding:6px 9px;margin:3px;font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+hr{border:0;border-top:1px solid #edf0f5;margin:14px 0}
+canvas{width:100%;max-height:420px;object-fit:contain;background:#edf0f5;border-radius:12px}
+label{display:block;font-size:13px;margin:12px 0 5px}
+input[type=range]{width:100%}
+.answer{background:#f4f7fc;padding:12px;border-radius:12px;margin-top:9px}
+footer{text-align:center;color:#98a2b3;font-size:11px;padding:20px}
+@media(min-width:650px){.grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">🔵 Safe AI</div>
+ <div class="version">SÜRÜM 2.0</div>
+</header>
+
+<nav>
+ <button class="active" onclick="openPage('chat',this)">💬 Sohbet</button>
+ <button onclick="openPage('knowledge',this)">📚 Bilgiler</button>
+ <button onclick="openPage('learn',this)">🧠 Öğret</button>
+ <button onclick="openPage('voice',this)">🎙️ Ses</button>
+ <button onclick="openPage('student',this)">🎓 Öğrenci</button>
+ <button onclick="openPage('photo',this)">🖼️ Fotoğraf</button>
+ <button onclick="openPage('history',this)">💾 Geçmiş</button>
+ <button onclick="openPage('premium',this)">⭐ Premium</button>
+</nav>
+
+<main>
+
+<!-- SOHBET -->
+<section id="chat" class="page active">
+ <div class="card">
+  <h1>Merhaba! 👋</h1>
+  <p>Ben Safe AI. Sorularını cevaplamaya, ders çalışmana ve günlük konularda yardımcı olmaya hazırım.</p>
+  <div class="grid">
+   <button class="tile" onclick="ask('İstanbul kaç ilçeden oluşur?')"><span>🌍</span><b>Coğrafya</b></button>
+   <button class="tile" onclick="ask('Fotosentez nedir?')"><span>🧪</span><b>Fen bilimleri</b></button>
+   <button class="tile" onclick="ask('Cumhuriyet ne zaman ilan edildi?')"><span>📚</span><b>Tarih</b></button>
+   <button class="tile" onclick="ask('Yapay zekâ nedir?')"><span>💻</span><b>Teknoloji</b></button>
+  </div>
+ </div>
+ <div class="card">
+  <div id="messages">
+   <div class="msg bot">Merhaba! Bana istediğin soruyu sorabilirsin. 😊</div>
+  </div>
+  <div class="composer">
+   <input id="question" type="text" placeholder="Mesajını yaz..." autocomplete="off">
+   <button class="primary" onclick="send()">Gönder</button>
+  </div>
+  <p class="small">Çevrimdışı bilgi asistanı. Bilmediğim sorularda başka konu önerebilirim.</p>
+  <div class="row">
+   <button class="secondary" onclick="newChat()">Yeni sohbet</button>
+   <button class="secondary" onclick="speakLast()">🔊 Son cevabı oku</button>
+  </div>
+ </div>
+</section>
+
+<!-- BİLGİLER -->
+<section id="knowledge" class="page">
+ <div class="card">
+  <h1>📚 Bilgi merkezi</h1>
+  <p>Safe AI'nin bilgi kategorileri.</p>
+  <div id="categoryList"></div>
+ </div>
+ <div class="card">
+  <h2>Örnek sorular</h2>
+  <div id="sampleQuestions" class="grid"></div>
+ </div>
+</section>
+
+<!-- ÖĞRET -->
+<section id="learn" class="page">
+ <div class="card">
+  <h1>🧠 Safe AI'ye bilgi öğret</h1>
+  <p>Safe AI'nin bilmediği bir sorunun cevabını ekleyebilirsin. Bilgi bu cihazın tarayıcı hafızasında saklanır.</p>
+  <label>Soru</label>
+  <input id="learnQuestion" type="text" placeholder="Örnek: Türkiye'nin başkenti neresi?">
+  <label>Cevap</label>
+  <textarea id="learnAnswer" placeholder="Cevabı buraya yaz..."></textarea>
+  <button class="primary" onclick="saveKnowledge()">Bilgiyi kaydet</button>
+  <div id="learnStatus" class="small"></div>
+ </div>
+ <div class="card">
+  <h2>Eklediğin bilgiler</h2>
+  <div id="learnedList"></div>
+ </div>
+</section>
+
+<!-- SES -->
+<section id="voice" class="page">
+ <div class="card">
+  <h1>🎙️ Sesli sohbet</h1>
+  <p>Desteklenen tarayıcılarda mikrofonla soru sorabilir ve cevapları sesli dinleyebilirsin.</p>
+  <button class="primary" onclick="startVoice()">🎤 Konuşmaya başla</button>
+  <div id="voiceStatus" class="answer">Mikrofon düğmesine basarak deneyebilirsin.</div>
+  <hr>
+  <h2>🔊 Sesli cevap</h2>
+  <button class="secondary" onclick="speakLast()">Son cevabı seslendir</button>
+  <button class="secondary" onclick="stopVoice()">Sesi durdur</button>
+  <p class="small">Sesli tanıma her tarayıcıda ve her cihazda çalışmayabilir. Bazı tarayıcılar internet bağlantısı isteyebilir.</p>
+ </div>
+</section>
+
+<!-- ÖĞRENCİ -->
+<section id="student" class="page">
+ <div class="card">
+  <h1>🎓 Öğrenci modu</h1>
+  <p>Mini test çöz, doğru cevaplarını kontrol et.</p>
+  <div id="quizArea"></div>
+  <button class="primary" onclick="nextQuiz()">Yeni soru</button>
+ </div>
+ <div class="card">
+  <h2>Hızlı matematik</h2>
+  <input id="mathInput" type="text" placeholder="Örnek: 25 + 17 veya 100 / 4">
+  <button class="primary" onclick="solveMath()">Hesapla</button>
+  <div id="mathResult" class="answer"></div>
+ </div>
+</section>
+
+<!-- FOTOĞRAF -->
+<section id="photo" class="page">
+ <div class="card">
+  <h1>🖼️ Fotoğraf stüdyosu</h1>
+  <p>Fotoğraf seç, ayarlarını yap ve kaydet.</p>
+  <input type="file" id="photoFile" accept="image/*">
+  <br><br>
+  <canvas id="photoCanvas" width="700" height="450"></canvas>
+  <label>Parlaklık</label>
+  <input id="bright" type="range" min="30" max="180" value="100">
+  <label>Kontrast</label>
+  <input id="contrast" type="range" min="30" max="180" value="100">
+  <label>Doygunluk</label>
+  <input id="saturation" type="range" min="0" max="200" value="100">
+  <label>Döndürme</label>
+  <select id="rotation">
+   <option value="0">Normal</option>
+   <option value="90">90 derece</option>
+   <option value="180">180 derece</option>
+   <option value="270">270 derece</option>
+  </select>
+  <div class="row" style="margin-top:12px">
+   <button class="secondary" onclick="resetPhoto()">Sıfırla</button>
+   <button class="primary" onclick="savePhoto()">Fotoğrafı kaydet</button>
+  </div>
+ </div>
+</section>
+
+<!-- GEÇMİŞ -->
+<section id="history" class="page">
+ <div class="card">
+  <h1>💾 Sohbet geçmişi</h1>
+  <p>Bu cihazda saklanan son konuşmalar.</p>
+  <div id="historyList"></div>
+  <button class="secondary" onclick="clearHistory()">Geçmişi temizle</button>
+ </div>
+</section>
+
+<!-- PREMIUM -->
+<section id="premium" class="page">
+ <div class="card">
+  <h1>⭐ Safe AI Premium</h1>
+  <p>Premium üyelik için hedeflenen fiyatlar:</p>
+  <div class="answer"><b>Android</b><h2>49,99 TL / ay</h2></div>
+  <div class="answer"><b>iOS</b><h2>99,99 TL / ay</h2></div>
+  <p class="small">Bu HTML prototipinde gerçek ödeme veya abonelik sistemi yoktur. Gerçek ödeme için mağaza entegrasyonu gerekir.</p>
+ </div>
+</section>
+
+<footer>Safe AI 2.0 • HTML + CSS + JavaScript</footer>
+</main>
+
+<script>
+// ---------------- SAYFA GEÇİŞLERİ ----------------
+function openPage(id,btn){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+ btn.classList.add('active');
+ if(id==='history')renderHistory();
+ if(id==='learn')renderLearned();
+}
+function goChat(){
+ const btn=document.querySelector('nav button');
+ openPage('chat',btn);
+}
+
+// ---------------- BİLGİ BANKASI ----------------
+const database=[
+{q:['istanbul kaç ilçe','istanbul ilçeleri','istanbul kac ilce'],a:'İstanbul 39 ilçeden oluşur. 25 ilçesi Avrupa Yakası’nda, 14 ilçesi Anadolu Yakası’ndadır.',c:'Coğrafya'},
+{q:['türkiye kaç il','kaç ilimiz var'],a:'Türkiye’de 81 il bulunmaktadır.',c:'Coğrafya'},
+{q:['türkiye başkent','türkiyenin başkenti'],a:'Türkiye’nin başkenti Ankara’dır.',c:'Coğrafya'},
+{q:['dünyada kaç kıta','kaç kıta var'],a:'Dünya üzerinde genellikle 7 kıta kabul edilir: Asya, Afrika, Avrupa, Kuzey Amerika, Güney Amerika, Antarktika ve Okyanusya.',c:'Coğrafya'},
+{q:['en büyük okyanus'],a:'Dünyanın en büyük okyanusu Pasifik Okyanusu’dur.',c:'Coğrafya'},
+{q:['fransa başkent'],a:'Fransa’nın başkenti Paris’tir.',c:'Coğrafya'},
+{q:['almanya başkent'],a:'Almanya’nın başkenti Berlin’dir.',c:'Coğrafya'},
+{q:['japonya başkent'],a:'Japonya’nın başkenti Tokyo’dur.',c:'Coğrafya'},
+{q:['italya başkent'],a:'İtalya’nın başkenti Roma’dır.',c:'Coğrafya'},
+{q:['gezegen','güneş sisteminde kaç gezegen'],a:'Güneş Sistemi’nde 8 gezegen vardır: Merkür, Venüs, Dünya, Mars, Jüpiter, Satürn, Uranüs ve Neptün.',c:'Fen Bilimleri'},
+{q:['fotosentez'],a:'Fotosentez, bitkilerin ışık enerjisi kullanarak su ve karbondioksitten besin üretmesidir. Bu süreçte oksijen açığa çıkar.',c:'Fen Bilimleri'},
+{q:['su kaç derecede donar','suyun donma noktası'],a:'Saf su normal atmosfer basıncında 0 °C’de donar.',c:'Fen Bilimleri'},
+{q:['su kaç derecede kaynar'],a:'Saf su deniz seviyesinde yaklaşık 100 °C’de kaynar.',c:'Fen Bilimleri'},
+{q:['insan kaç kemik','insan vücudunda kaç kemik'],a:'Yetişkin bir insanın iskeletinde genellikle 206 kemik bulunur.',c:'Fen Bilimleri'},
+{q:['dna nedir'],a:'DNA, canlıların kalıtsal bilgilerinin büyük bölümünü taşıyan moleküldür.',c:'Fen Bilimleri'},
+{q:['yerçekimi','yer çekimi nedir'],a:'Yerçekimi, kütleler arasında oluşan çekim kuvvetidir.',c:'Fen Bilimleri'},
+{q:['ışık hızı','isik hizi'],a:'Işığın boşluktaki hızı yaklaşık saniyede 299.792 kilometredir.',c:'Fen Bilimleri'},
+{q:['atom nedir'],a:'Atom, bir elementin kimyasal özelliklerini taşıyan en küçük birimidir. Proton, nötron ve elektron gibi parçacıklardan oluşur.',c:'Fen Bilimleri'},
+{q:['osmanlı ne zaman kuruldu','osmanlı kuruluş'],a:'Osmanlı Beyliği’nin kuruluşu geleneksel olarak 1299 yılına tarihlenir. Kurucusu Osman Gazi kabul edilir.',c:'Tarih'},
+{q:['cumhuriyet ne zaman ilan','cumhuriyet ilan edildi'],a:'Türkiye Cumhuriyeti 29 Ekim 1923 tarihinde ilan edilmiştir.',c:'Tarih'},
+{q:['atatürk ne zaman doğdu'],a:'Mustafa Kemal Atatürk 1881 yılında Selanik’te doğmuştur.',c:'Tarih'},
+{q:['istanbul ne zaman fethedildi','istanbulun fethi'],a:'İstanbul 29 Mayıs 1453 tarihinde II. Mehmed tarafından fethedilmiştir.',c:'Tarih'},
+{q:['html nedir'],a:'HTML, internet sayfalarının yapısını oluşturmak için kullanılan işaretleme dilidir.',c:'Teknoloji'},
+{q:['yapay zeka nedir','yapay zekâ nedir'],a:'Yapay zekâ, bilgisayarların öğrenme, örüntü tanıma ve dil işleme gibi görevleri gerçekleştirmesini sağlayan teknoloji alanıdır.',c:'Teknoloji'},
+{q:['ram nedir'],a:'RAM, telefon ve bilgisayarların geçici çalışma belleğidir.',c:'Teknoloji'},
+{q:['internet nedir'],a:'İnternet, dünya çapındaki bilgisayar ve ağların birbirine bağlandığı küresel iletişim sistemidir.',c:'Teknoloji'},
+{q:['wifi nedir','wi fi nedir'],a:'Wi-Fi, cihazların kablosuz yerel ağa bağlanmasını sağlayan teknolojidir.',c:'Teknoloji'},
+{q:['telefon neden ısınır'],a:'Telefon oyun, şarj, yoğun kullanım veya sıcak ortam nedeniyle ısınabilir. Aşırı ısınırsa kullanmayı bırakıp soğumasını bekle.',c:'Günlük Bilgiler'},
+{q:['deprem anında ne yapılır','depremde ne yapmalı'],a:'Çök-Kapan-Tutun hareketini uygula. Pencerelerden ve devrilebilecek eşyalardan uzak dur. Asansör kullanma. Sarsıntı bittikten sonra güvenli şekilde tahliye ol.',c:'Günlük Bilgiler'},
+{q:['yangında ne yapılır'],a:'Güvenli çıkış varsa binayı terk et, asansör kullanma ve 112’yi ara. Duman varsa yere yakın ilerle.',c:'Günlük Bilgiler'},
+{q:['merhaba','selam','sa'],a:'Merhaba! 😊 Nasılsın? Bugün hangi konuda konuşalım?',c:'Günlük Sohbet'},
+{q:['nasılsın','nasilsin'],a:'Ben çalışmaya hazırım. Senin günün nasıl gidiyor?',c:'Günlük Sohbet'},
+{q:['teşekkür','tesekkur','sağ ol'],a:'Rica ederim! Yardımcı olabildiysem ne güzel. 😊',c:'Günlük Sohbet'},
+{q:['görüşürüz','hoşça kal'],a:'Görüşürüz! Kendine iyi bak.',c:'Günlük Sohbet'},
+{q:['kaç yaşındasın'],a:'Ben bir yapay zekâ yazılımıyım. İnsanlar gibi yaşım yok.',c:'Günlük Sohbet'}
+];
+
+function norm(s){
+ return String(s).toLocaleLowerCase('tr')
+ .replaceAll('ı','i')
+ .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+ .replace(/[^\p{L}\p{N}\s]/gu,' ')
+ .replace(/\s+/g,' ').trim();
+}
+
+function mathAnswer(q){
+ let n=norm(q).replace(/x/g,'*').replace(/:/g,'/');
+ if(!/^[\d\s.+\-*/()%]+$/.test(n))return null;
+ if(!/[+\-*/%]/.test(n))return null;
+ try{
+  let tokens=n.match(/\d+(?:\.\d+)?|[()+\-*/%]/g);
+  if(!tokens||tokens.join('')!==n.replace(/\s/g,''))return null;
+  let i=0;
+  function factor(){
+   let t=tokens[i++];
+   if(t==='('){let v=expr();if(tokens[i++]!==')')throw 0;return v;}
+   if(t==='-')return -factor();
+   if(t==='+')return factor();
+   let v=Number(t);if(!Number.isFinite(v))throw 0;return v;
+  }
+  function term(){
+   let v=factor();
+   while(tokens[i]==='*'||tokens[i]==='/'||tokens[i]==='%'){
+    let op=tokens[i++],b=factor();
+    if((op==='/'||op==='%')&&b===0)throw 0;
+    v=op==='*'?v*b:op==='/'?v/b:v%b;
+   }
+   return v;
+  }
+  function expr(){
+   let v=term();
+   while(tokens[i]==='+'||tokens[i]==='-'){
+    let op=tokens[i++],b=term();v=op==='+'?v+b:v-b;
+   }
+   return v;
+  }
+  let result=expr();
+  if(i!==tokens.length||!Number.isFinite(result))return null;
+  return 'Sonuç: '+Number(result.toFixed(8));
+ }catch(e){return null;}
+}
+
+function learned(){
+ try{return JSON.parse(localStorage.getItem('safeai_learned')||'[]')}catch(e){return []}
+}
+function findAnswer(question){
+ let n=norm(question);
+ let math=mathAnswer(question);
+ if(math)return math;
+ let custom=learned();
+ let all=[...custom,...database];
+ let best=null,bestScore=0;
+ for(let item of all){
+  for(let key of (item.q||[])){
+   let k=norm(key),score=0;
+   if(n===k)score=1000+k.length;
+   else if(n.includes(k)||k.includes(n))score=100+k.length;
+   else{
+    let words=k.split(' ').filter(w=>w.length>2);
+    let hits=words.filter(w=>n.includes(w)).length;
+    score=(hits/Math.max(words.length,1))*k.length;
+   }
+   if(score>bestScore){bestScore=score;best=item;}
+  }
+ }
+ if(best&&bestScore>=Math.max(7,n.length*.24))return best.a;
+ return null;
+}
+
+// ---------------- SOHBET ----------------
+const messages=document.getElementById('messages');
+const input=document.getElementById('question');
+let lastAnswer='';
+
+function addMessage(text,type){
+ let d=document.createElement('div');
+ d.className='msg '+type;
+ d.textContent=text;
+ messages.appendChild(d);
+ messages.scrollTop=messages.scrollHeight;
+}
+
+function topicSuggestion(){
+ const suggestions=[
+  '🌍 Coğrafya: Türkiye’de kaç il var?',
+  '🧪 Fen: İnsan vücudu nasıl çalışır?',
+  '📚 Tarih: Osmanlı tarihi',
+  '💻 Teknoloji: Telefonlar nasıl çalışır?',
+  '➗ Matematik: Bir işlem çözelim',
+  '📌 Günlük bilgiler: İlginç bilgiler'
+ ];
+ return 'Bu sorunun cevabını şu an bilgi bankamda bulamadım. 😊\n\nİstersen başka bir konuya geçelim. Şunlardan birini konuşabiliriz:\n\n'+suggestions.join('\n')+'\n\nİstersen sorunun doğru cevabını bana Öğret bölümünden ekleyebilirsin.';
+}
+
+function saveHistory(q,a){
+ try{
+  let h=JSON.parse(localStorage.getItem('safeai_history')||'[]');
+  h.unshift({q,a,date:new Date().toLocaleString('tr-TR')});
+  h=h.slice(0,60);
+  localStorage.setItem('safeai_history',JSON.stringify(h));
+ }catch(e){}
+}
+
+function send(){
+ let q=input.value.trim();
+ if(!q)return;
+ addMessage(q,'user');
+ input.value='';
+ let a=findAnswer(q)||topicSuggestion();
+ lastAnswer=a;
+ setTimeout(()=>{
+  addMessage(a,'bot');
+  saveHistory(q,a);
+ },120);
+}
+function ask(q){goChat();input.value=q;send();}
+input.addEventListener('keydown',e=>{if(e.key==='Enter')send();});
+
+function newChat(){
+ messages.innerHTML='';
+ addMessage('Yeni sohbet başladı! Sana nasıl yardımcı olabilirim?','bot');
+}
+function speakLast(){
+ if(!lastAnswer){alert('Henüz okunacak bir cevap yok.');return;}
+ if(!('speechSynthesis' in window)){alert('Bu tarayıcı seslendirmeyi desteklemiyor.');return;}
+ speechSynthesis.cancel();
+ let u=new SpeechSynthesisUtterance(lastAnswer);
+ u.lang='tr-TR';
+ speechSynthesis.speak(u);
+}
+
+// ---------------- BİLGİ KATEGORİLERİ ----------------
+const categories=['➗ Matematik','🌍 Coğrafya','🧪 Fen Bilimleri','📚 Tarih','💻 Teknoloji','📌 Günlük Bilgiler','💬 Günlük Sohbet'];
+document.getElementById('categoryList').innerHTML=categories.map(x=>'<span class="tag">'+x+'</span>').join('');
+
+const samples=[
+ 'Türkiye’de kaç il var?','İstanbul kaç ilçedir?','Fotosentez nedir?',
+ 'DNA nedir?','Cumhuriyet ne zaman ilan edildi?','HTML nedir?',
+ 'Deprem anında ne yapılır?','Güneş sisteminde kaç gezegen var?'
+];
+document.getElementById('sampleQuestions').innerHTML=samples.map(q=>
+ '<button class="tile" onclick="ask('+JSON.stringify(q)+')">'+q+'</button>'
+).join('');
+
+// ---------------- ÖĞRETME SİSTEMİ ----------------
+function saveKnowledge(){
+ let q=document.getElementById('learnQuestion').value.trim();
+ let a=document.getElementById('learnAnswer').value.trim();
+ if(!q||!a){alert('Soru ve cevap alanlarını doldur.');return;}
+ let arr=learned();
+ arr.push({q:[q],a:a,c:'Kullanıcı bilgisi'});
+ try{
+  localStorage.setItem('safeai_learned',JSON.stringify(arr));
+  document.getElementById('learnQuestion').value='';
+  document.getElementById('learnAnswer').value='';
+  document.getElementById('learnStatus').textContent='Bilgi bu cihaza kaydedildi.';
+  renderLearned();
+ }catch(e){alert('Cihaz hafızasına kaydedilemedi.');}
+}
+function renderLearned(){
+ let arr=learned(),el=document.getElementById('learnedList');
+ if(!arr.length){el.textContent='Henüz eklenmiş bilgi yok.';return;}
+ el.innerHTML=arr.map((x,i)=>
+  '<div class="answer"><b>'+escapeHTML(x.q[0])+'</b><p>'+escapeHTML(x.a)+'</p><button class="secondary" onclick="deleteLearned('+i+')">Sil</button></div>'
+ ).join('');
+}
+function deleteLearned(i){
+ let arr=learned();arr.splice(i,1);
+ localStorage.setItem('safeai_learned',JSON.stringify(arr));renderLearned();
+}
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ---------------- SESLİ SORU ----------------
+let recognition=null;
+function startVoice(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){
+  document.getElementById('voiceStatus').textContent='Bu tarayıcı sesli tanımayı desteklemiyor. Metinle sohbet edebilirsin.';
+  return;
+ }
+ recognition=new SR();
+ recognition.lang='tr-TR';
+ recognition.interimResults=false;
+ recognition.onstart=()=>document.getElementById('voiceStatus').textContent='Dinliyorum...';
+ recognition.onresult=e=>{
+  let text=e.results[0][0].transcript;
+  document.getElementById('voiceStatus').textContent='Algılanan: '+text;
+  ask(text);
+ };
+ recognition.onerror=()=>document.getElementById('voiceStatus').textContent='Ses tanınamadı. Tekrar deneyebilirsin.';
+ recognition.start();
+}
+function stopVoice(){if(recognition)recognition.stop();if('speechSynthesis'in window)speechSynthesis.cancel();}
+
+// ---------------- ÖĞRENCİ MODU ----------------
+const quiz=[
+ {q:'Türkiye’nin başkenti hangisidir?',o:['İstanbul','Ankara','İzmir'],a:1,e:'Türkiye’nin başkenti Ankara’dır.'},
+ {q:'Güneş Sistemi’nde kaç gezegen vardır?',o:['7','8','9'],a:1,e:'Güneş Sistemi’nde 8 gezegen bulunur.'},
+ {q:'Su normal basınçta kaç derecede donar?',o:['0 °C','10 °C','100 °C'],a:0,e:'Saf su 0 °C’de donar.'},
+ {q:'Cumhuriyet hangi tarihte ilan edildi?',o:['19 Mayıs 1919','23 Nisan 1920','29 Ekim 1923'],a:2,e:'Cumhuriyet 29 Ekim 1923’te ilan edildi.'},
+ {q:'Fotosentez yapan canlılara örnek hangisidir?',o:['Bitkiler','Taşlar','Mantarların tamamı'],a:0,e:'Yeşil bitkiler fotosentez yapar.'}
+];
+let currentQuiz=0;
+function nextQuiz(){
+ currentQuiz=Math.floor(Math.random()*quiz.length);
+ let q=quiz[currentQuiz];
+ document.getElementById('quizArea').innerHTML=
+ '<h2>'+q.q+'</h2>'+q.o.map((o,i)=>
+ '<button class="tile" style="display:block;width:100%;margin:6px 0" onclick="checkQuiz('+i+')">'+o+'</button>'
+ ).join('')+'<div id="quizResult"></div>';
+}
+function checkQuiz(i){
+ let q=quiz[currentQuiz],r=document.getElementById('quizResult');
+ if(!r)return;
+ r.className='answer';
+ r.textContent=(i===q.a?'✅ Doğru! ':'❌ Yanlış. ')+q.e;
+}
+function solveMath(){
+ let q=document.getElementById('mathInput').value;
+ let a=mathAnswer(q);
+ document.getElementById('mathResult').textContent=a||'İşlemi anlayamadım. Örnek: 25 + 17';
+}
+nextQuiz();
+
+// ---------------- FOTOĞRAF DÜZENLEME ----------------
+const photoCanvas=document.getElementById('photoCanvas');
+const pctx=photoCanvas.getContext('2d');
+let photoImage=null;
+function drawPhoto(){
+ pctx.clearRect(0,0,photoCanvas.width,photoCanvas.height);
+ if(!photoImage){
+  pctx.fillStyle='#e9edf5';pctx.fillRect(0,0,700,450);
+  pctx.fillStyle='#667085';pctx.font='20px Arial';pctx.textAlign='center';
+  pctx.fillText('Fotoğraf seç',350,225);return;
+ }
+ let angle=Number(document.getElementById('rotation').value)*Math.PI/180;
+ let swap=Math.abs(angle)===Math.PI/2;
+ let w=swap?photoCanvas.height:photoCanvas.width;
+ let h=swap?photoCanvas.width:photoCanvas.height;
+ let scale=Math.min(w/photoImage.width,h/photoImage.height);
+ pctx.save();
+ pctx.translate(350,225);pctx.rotate(angle);
+ pctx.filter='brightness('+bright.value+'%) contrast('+contrast.value+'%) saturate('+saturation.value+'%)';
+ pctx.drawImage(photoImage,-photoImage.width*scale/2,-photoImage.height*scale/2,photoImage.width*scale,photoImage.height*scale);
+ pctx.restore();pctx.filter='none';
+}
+document.getElementById('photoFile').addEventListener('change',e=>{
+ let f=e.target.files[0];if(!f)return;
+ let url=URL.createObjectURL(f);
+ photoImage=new Image();
+ photoImage.onload=()=>{drawPhoto();URL.revokeObjectURL(url);};
+ photoImage.src=url;
+});
+['bright','contrast','saturation','rotation'].forEach(id=>{
+ document.getElementById(id).addEventListener('input',drawPhoto);
+});
+function resetPhoto(){
+ bright.value=100;contrast.value=100;saturation.value=100;rotation.value=0;drawPhoto();
+}
+function savePhoto(){
+ if(!photoImage){alert('Önce fotoğraf seç.');return;}
+ let a=document.createElement('a');
+ a.download='safe-ai-fotograf.png';
+ a.href=photoCanvas.toDataURL('image/png');a.click();
+}
+drawPhoto();
+
+// ---------------- SOHBET GEÇMİŞİ ----------------
+function renderHistory(){
+ let h=[];
+ try{h=JSON.parse(localStorage.getItem('safeai_history')||'[]')}catch(e){}
+ let el=document.getElementById('historyList');
+ if(!h.length){el.textContent='Henüz kayıtlı sohbet yok.';return;}
+ el.innerHTML=h.map(x=>
+ '<div class="answer"><b>Sen:</b> '+escapeHTML(x.q)+
+ '<p><b>Safe AI:</b> '+escapeHTML(x.a)+'</p><span class="small">'+escapeHTML(x.date)+'</span></div>'
+ ).join('');
+}
+function clearHistory(){
+ if(confirm('Sohbet geçmişi silinsin mi?')){
+  localStorage.removeItem('safeai_history');renderHistory();
+ }
+}
+</script>
+</body>
+</html>
+
+HTML
